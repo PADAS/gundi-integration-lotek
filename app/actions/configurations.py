@@ -52,6 +52,15 @@ class PullObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
             "Leave blank to send all observations."
         ),
     )
+    subject_type: Optional[str] = pydantic.Field(
+        None,
+        title="Subject type",
+        description=(
+            "The EarthRanger subject type given to animals seen for the first time, for example elephant "
+            "or cape_vulture. Leave empty to keep EarthRanger's default. Animals already in EarthRanger "
+            "keep their type."
+        ),
+    )
 
     # Intentionally hidden from the portal UI: scheduled execution for this
     # integration is managed out-of-band, not exposed as an operator toggle.
@@ -67,9 +76,16 @@ class PullObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
             "default_lookback_days",
             "max_data_age_hours",
             "max_pdop",
+            "subject_type",
             "run_on_schedule",
         ],
     )
+
+    @pydantic.validator("subject_type", pre=True)
+    def _blank_subject_type_is_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return value or None
 
 
 class PullObservationsShardConfig(InternalActionConfiguration):

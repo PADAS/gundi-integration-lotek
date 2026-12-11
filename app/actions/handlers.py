@@ -404,6 +404,7 @@ async def action_auth(integration, action_config: AuthenticateConfig):
 
 def filter_and_transform_positions(positions, integration, action_config=None):
     max_pdop = action_config.max_pdop if action_config else None
+    subject_type = action_config.subject_type if action_config else None
     filtered_by_pdop = 0
     valid_positions = []
     for position in positions:
@@ -433,6 +434,8 @@ def filter_and_transform_positions(positions, integration, action_config=None):
                 },
                 "additional": position.dict(exclude={'DeviceID', 'Latitude', 'Longitude', 'RecDateTime'})
             }
+            if subject_type:
+                cdip_pos["subject_type"] = subject_type
             valid_positions.append(cdip_pos)
         except Exception as ex:
             logger.error(f"Failed to parse Lotek point: {position} for Integration ID {str(integration.id)}. Exception: {ex}")
