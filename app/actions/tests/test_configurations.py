@@ -1,3 +1,5 @@
+import json
+
 import pydantic
 import pytest
 
@@ -45,3 +47,9 @@ def test_subject_type_is_empty_unless_set(configured, expected):
     data = {} if configured is None else {"subject_type": configured}
 
     assert PullObservationsConfig.parse_obj(data).subject_type == expected
+
+
+def test_subject_type_schema_allows_an_empty_value():
+    schema = json.loads(PullObservationsConfig.schema_json())
+
+    assert schema["properties"]["subject_type"]["type"] == ["string", "null"]

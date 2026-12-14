@@ -8,7 +8,7 @@ from .core import (
     InternalActionConfiguration,
     PullActionConfiguration,
 )
-from app.services.utils import GlobalUISchemaOptions, UIOptions, FieldWithUIOptions
+from app.services.utils import GlobalUISchemaOptions, UIOptions, FieldWithUIOptions, OptionalStringType
 
 
 class AuthenticateConfig(AuthActionConfiguration, ExecutableActionMixin):
@@ -52,7 +52,7 @@ class PullObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
             "Leave blank to send all observations."
         ),
     )
-    subject_type: Optional[str] = pydantic.Field(
+    subject_type: OptionalStringType = pydantic.Field(
         None,
         title="Subject type",
         description=(
