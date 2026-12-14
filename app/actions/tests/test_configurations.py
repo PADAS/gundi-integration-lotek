@@ -1,3 +1,5 @@
+import json
+
 import pydantic
 import pytest
 
@@ -38,3 +40,22 @@ def test_backfill_config_has_a_default_so_trigger_overrides_are_never_empty():
     # ever runs (GUNDI-5602 review finding). A real default field keeps the
     # override non-empty.
     assert BackfillObservationsConfig().dict() != {}
+
+
+@pytest.mark.parametrize("configured, expected", [(None, None), ("", None), ("   ", None), (" elephant ", "elephant")])
+def test_subject_type_is_empty_unless_set(configured, expected):
+    data = {} if configured is None else {"subject_type": configured}
+
+    assert PullObservationsConfig.parse_obj(data).subject_type == expected
+
+
+def test_subject_type_schema_allows_an_empty_value():
+    schema = json.loads(PullObservationsConfig.schema_json())
+
+    assert schema["properties"]["subject_type"]["type"] == ["string", "null"]
+
+
+@pytest.mark.parametrize("configured", [[], {}])
+def test_subject_type_that_is_not_text_is_rejected(configured):
+    with pytest.raises(pydantic.ValidationError):
+        PullObservationsConfig.parse_obj({"subject_type": configured})

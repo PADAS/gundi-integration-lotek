@@ -1830,3 +1830,37 @@ async def test_stale_legacy_cursor_failure_escalates(
     assert errors == [
         "Lotek hasn't sent data for 1 of 2 devices (1) for over 1 hour because the connection keeps timing out."
     ]
+
+
+def test_observations_have_no_subject_type_when_none_is_set(lotek_position, lotek_integration, pull_config):
+    result = filter_and_transform_positions([lotek_position], lotek_integration, pull_config)
+    assert "subject_type" not in result[0]
+
+
+@pytest.mark.asyncio
+async def test_head_pass_observations_carry_the_configured_subject_type(
+    mocker, lotek_integration, pull_config, mock_redis, lotek_position
+):
+    mocker.patch("app.services.state.redis", mock_redis)
+    mocker.patch("app.services.activity_logger.publish_event", new=AsyncMock())
+    mocker.patch("app.actions.client.get_token", new=AsyncMock(return_value="token"))
+    mocker.patch("app.actions.client.get_devices", new=AsyncMock(return_value=_devices("1")))
+    mocker.patch("app.actions.client.get_positions", new=AsyncMock(return_value=[lotek_position]))
+    mocker.patch("app.services.state.IntegrationStateManager.get_state", new=AsyncMock(return_value={}))
+    mocker.patch("app.services.state.IntegrationStateManager.set_state", new=AsyncMock(return_value=None))
+    mocker.patch("app.actions.handlers.trigger_action", new=AsyncMock())
+    mock_send = mocker.patch("app.services.gundi.send_observations_to_gundi", new=AsyncMock())
+    pull_config.subject_type = "elephant"
+
+    await run_head_pass(lotek_integration, pull_config)
+
+    observations = [o for call in mock_send.call_args_list for o in call.kwargs["observations"]]
+    assert [o["subject_type"] for o in observations] == ["elephant"]
+
+
+def test_type_description_defaults_to_the_portal_text():
+    from app import settings
+
+    assert settings.INTEGRATION_TYPE_DESCRIPTION == (
+        "Animal fixes with temperature, battery voltage and fix quality from Lotek."
+    )

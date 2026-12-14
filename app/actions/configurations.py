@@ -8,7 +8,7 @@ from .core import (
     InternalActionConfiguration,
     PullActionConfiguration,
 )
-from app.services.utils import GlobalUISchemaOptions, UIOptions, FieldWithUIOptions
+from app.services.utils import GlobalUISchemaOptions, UIOptions, FieldWithUIOptions, OptionalStringType
 
 
 class AuthenticateConfig(AuthActionConfiguration, ExecutableActionMixin):
@@ -52,6 +52,15 @@ class PullObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
             "Leave blank to send all observations."
         ),
     )
+    subject_type: OptionalStringType = pydantic.Field(
+        None,
+        title="Subject type",
+        description=(
+            "The EarthRanger subject type given to animals seen for the first time, for example elephant "
+            "or cape_vulture. Leave empty to keep EarthRanger's default. Animals already in EarthRanger "
+            "keep their type."
+        ),
+    )
 
     # Intentionally hidden from the portal UI: scheduled execution for this
     # integration is managed out-of-band, not exposed as an operator toggle.
@@ -67,9 +76,17 @@ class PullObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
             "default_lookback_days",
             "max_data_age_hours",
             "max_pdop",
+            "subject_type",
             "run_on_schedule",
         ],
     )
+
+    @pydantic.validator("subject_type", pre=True)
+    def _blank_subject_type_is_none(cls, value):
+        # Only blank text means "no subject type"; anything else is left for the type to validate.
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
 
 
 class PullObservationsShardConfig(InternalActionConfiguration):
