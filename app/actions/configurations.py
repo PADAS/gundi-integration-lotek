@@ -83,9 +83,10 @@ class PullObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
 
     @pydantic.validator("subject_type", pre=True)
     def _blank_subject_type_is_none(cls, value):
+        # Only blank text means "no subject type"; anything else is left for the type to validate.
         if isinstance(value, str):
-            value = value.strip()
-        return value or None
+            return value.strip() or None
+        return value
 
 
 class PullObservationsShardConfig(InternalActionConfiguration):

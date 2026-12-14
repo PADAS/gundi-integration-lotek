@@ -53,3 +53,9 @@ def test_subject_type_schema_allows_an_empty_value():
     schema = json.loads(PullObservationsConfig.schema_json())
 
     assert schema["properties"]["subject_type"]["type"] == ["string", "null"]
+
+
+@pytest.mark.parametrize("configured", [[], {}])
+def test_subject_type_that_is_not_text_is_rejected(configured):
+    with pytest.raises(pydantic.ValidationError):
+        PullObservationsConfig.parse_obj({"subject_type": configured})
